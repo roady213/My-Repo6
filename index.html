@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" ng-app="eaiConceptualViewApp">
+<head>
+  <meta charset="utf-8">
+  <title>Integration Architecture</title>
+
+  <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://kendo.cdn.telerik.com/2020.3.1118/styles/kendo.common-bootstrap.min.css" rel="stylesheet">
+  <link href="https://kendo.cdn.telerik.com/2020.3.1118/styles/kendo.bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body ng-controller="eaiConceptualViewController">
+
+<div class="container">
+
+  <h2>Filters</h2>
+
+  <!-- ✅ Flow -->
+  <div class="form-group">
+    <label>Flow Name</label>
+    <select kendo-multi-select
+            k-data-source="flowNames"
+            k-ng-model="selectedFlowNames"
+            k-on-change="updateDiagram()"></select>
+  </div>
+
+  <!-- ✅ Systems -->
+  <div class="form-group">
+    <label>Systems</label>
+    <select kendo-multi-select
+            k-data-source="systems"
+            k-ng-model="selectedSystems"
+            k-on-change="updateDiagram()"></select>
+  </div>
+
+  <!-- ✅ Business Sector -->
+  <div class="form-group">
+    <label>Business Sector</label>
+    <select kendo-multi-select
+            k-data-source="businessSectors"
+            k-ng-model="selectedBusinessSectors"
+            k-on-change="updateDiagram()"></select>
+  </div>
+
+  <!-- ✅ NEW Environment -->
+  <div class="form-group">
+    <label>Environment</label>
+    <select kendo-multi-select
+            k-data-source="environments"
+            k-ng-model="selectedEnvironments"
+            k-on-change="updateDiagram()"></select>
+  </div>
+
+  <hr>
+
+  <!-- ✅ TABLE -->
+  <table class="table table-bordered table-striped">
+    <thead>
+      <tr>
+        <th>Flow Name</th>
+        <th>Int Ref</th>
+        <th>Description</th>
+        <th>Source</th>
+        <th>Target</th>
+        <th>Environment</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      <tr ng-repeat="x in filteredConceptualView">
+        <td>{{x.FlowName}}</td>
+        <td>{{x.IntRef}}</td>
+        <td>{{x.IntDesc}}</td>
+        <td>{{x.SourceSystem}}</td>
+        <td>{{x.DestinationSystem}}</td>
+        <td>{{x.Environment || '-'}}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ✅ EMPTY MESSAGE -->
+  <div ng-if="filteredConceptualView.length === 0">
+    Select Flow or System to display results
+  </div>
+
+</div>
+
+<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
+<script src="https://kendo.cdn.telerik.com/2020.3.1118/js/angular.min.js"></script>
+<script src="https://kendo.cdn.telerik.com/2020.3.1118/js/kendo.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.20/lodash.min.js"></script>
+
+<script>
+angular.module('eaiConceptualViewApp', ["kendo.directives"])
+.controller('eaiConceptualViewController', function ($scope, $http) {
+
+  $scope.filteredConceptualView = [];
+
+  $scope.selectedFlowNames = [];
+  $scope.selectedSystems = [];
+  $scope.selectedBusinessSectors = [];
+  $scope.selectedEnvironments = [];
+
+  $http.get('data.json').then(function (data) {
+
+    $scope.conceptualViewData = data.data;
+
+    var tempFlowNames = [];
+    var tempSystems = [];
+    var tempBusinessSectors = [];
+    var tempEnvironments = [];
+
+    angular.forEach($scope.conceptualViewData, function (value) {
+
+      tempFlowNames.push(value.FlowName);
+      tempSystems.push(value.SourceSystem);
+      tempSystems.push(value.DestinationSystem);
+      tempBusinessSectors.push(value.BusinessSector);
+      tempEnvironments.push(value.Environment);
+
+    });
+
+    $scope.flowNames = _.uniq(tempFlowNames);
+    $scope.systems = _.uniq(tempSystems);
+    $scope.businessSectors = _.uniq(tempBusinessSectors);
+    $scope.environments = _.uniq(tempEnvironments);
+
+  });
+
+  // ✅ FILTER LOGIC
+  $scope.updateDiagram = function () {
+
+    $scope.filteredConceptualView = _.filter($scope.conceptualViewData, function (obj) {
+
+      // ✅ nothing selected = no data
+      if (
+        $scope.selectedFlowNames.length === 0 &&
+        $scope.selectedSystems.length === 0 &&
+        $scope.selectedBusinessSectors.length === 0 &&
+        $scope.selectedEnvironments.length === 0
+      ) {
+        return false;
+      }
+
+      // ✅ CORE MATCH (Flow OR System)
+      var coreMatch =
+        $scope.selectedFlowNames.includes(obj.FlowName) ||
+        $scope.selectedSystems.includes(obj.SourceSystem) ||
+        $scope.selectedSystems.includes(obj.DestinationSystem);
+
+      // ✅ Business Sector restrictor
+      var businessMatch =
+        $scope.selectedBusinessSectors.length === 0 ||
+        $scope.selectedBusinessSectors.includes(obj.BusinessSector);
+
+      // ✅ Environment restrictor
+      var environmentMatch =
+        $scope.selectedEnvironments.length === 0 ||
+        $scope.selectedEnvironments.includes(obj.Environment);
+
+      return coreMatch && businessMatch && environmentMatch;
+
+    });
+  };
+
+});
+</script>
+
+</body>
+</html>
