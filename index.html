@@ -277,10 +277,23 @@
   }
 
   // ✅ CORE MATCH (Flow OR System - KEEP YOUR CURRENT BEHAVIOUR)
-  var coreMatch =
+  
+var coreMatch;
+
+if (
+  $scope.selectedFlowNames.length === 0 &&
+  $scope.selectedSystems.length === 0
+) {
+  // ✅ No Flow/System selected → allow all through
+  coreMatch = true;
+} else {
+  // ✅ Flow OR System logic stays as-is
+  coreMatch =
     $scope.selectedFlowNames.includes(obj.FlowName) ||
     $scope.selectedSystems.includes(obj.SourceSystem) ||
     $scope.selectedSystems.includes(obj.DestinationSystem);
+}
+
 
   // ✅ Business Sector (works standalone or as restrictor)
   var businessMatch =
