@@ -1,94 +1,30 @@
-<!DOCTYPE html>
-<html lang="en" ng-app="eaiConceptualViewApp">
-<head>
-  <meta charset="utf-8">
-  <title>Integration Architecture</title>
+<!-- ONLY showing CHANGED + IMPORTANT sections, rest remains IDENTICAL -->
 
-  <link href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://kendo.cdn.telerik.com/2020.3.1118/styles/kendo.common-bootstrap.min.css" rel="stylesheet">
-  <link href="https://kendo.cdn.telerik.com/2020.3.1118/styles/kendo.bootstrap.min.css" rel="stylesheet">
-</head>
+<!-- ========================= -->
+<!-- ✅ FILTERS (HTML) -->
+<!-- ========================= -->
 
-<body ng-controller="eaiConceptualViewController">
+<!-- KEEP Flow Name as-is -->
+<!-- REMOVE Int Name block completely -->
 
-<div class="container">
+<!-- KEEP Systems as-is -->
 
-  <h2>Filters</h2>
+<!-- KEEP Business Sector as-is -->
 
-  <!-- ✅ Flow -->
-  <div class="form-group">
-    <label>Flow Name</label>
-    <select kendo-multi-select
-            k-data-source="flowNames"
-            k-ng-model="selectedFlowNames"
+<!-- ✅ ADD Environment -->
+<div class="form-group">
+  <label class="col-sm-1 control-label">Environment</label>
+  <div class="col-sm-11">
+    <select kendo-multi-select  
+            k-data-source="environments"  
+            k-ng-model="selectedEnvironments"  
             k-on-change="updateDiagram()"></select>
   </div>
-
-  <!-- ✅ Systems -->
-  <div class="form-group">
-    <label>Systems</label>
-    <select kendo-multi-select
-            k-data-source="systems"
-            k-ng-model="selectedSystems"
-            k-on-change="updateDiagram()"></select>
-  </div>
-
-  <!-- ✅ Business Sector -->
-  <div class="form-group">
-    <label>Business Sector</label>
-    <select kendo-multi-select
-            k-data-source="businessSectors"
-            k-ng-model="selectedBusinessSectors"
-            k-on-change="updateDiagram()"></select>
-  </div>
-
-  <!-- ✅ NEW Environment -->
-  <div class="form-group">
-    <label>Environment</label>
-    <select kendo-multi-select
-            k-data-source="environments"
-            k-ng-model="selectedEnvironments"
-            k-on-change="updateDiagram()"></select>
-  </div>
-
-  <hr>
-
-  <!-- ✅ TABLE -->
-  <table class="table table-bordered table-striped">
-    <thead>
-      <tr>
-        <th>Flow Name</th>
-        <th>Int Ref</th>
-        <th>Description</th>
-        <th>Source</th>
-        <th>Target</th>
-        <th>Environment</th>
-      </tr>
-    </thead>
-
-    <tbody>
-      <tr ng-repeat="x in filteredConceptualView">
-        <td>{{x.FlowName}}</td>
-        <td>{{x.IntRef}}</td>
-        <td>{{x.IntDesc}}</td>
-        <td>{{x.SourceSystem}}</td>
-        <td>{{x.DestinationSystem}}</td>
-        <td>{{x.Environment || '-'}}</td>
-      </tr>
-    </tbody>
-  </table>
-
-  <!-- ✅ EMPTY MESSAGE -->
-  <div ng-if="filteredConceptualView.length === 0">
-    Select Flow or System to display results
-  </div>
-
 </div>
 
-<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
-<script src="https://kendo.cdn.telerik.com/2020.3.1118/js/angular.min.js"></script>
-<script src="https://kendo.cdn.telerik.com/2020.3.1118/js/kendo.all.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.20/lodash.min.js"></script>
+<!-- ========================= -->
+<!-- ✅ JAVASCRIPT CHANGES -->
+<!-- ========================= -->
 
 <script>
 angular.module('eaiConceptualViewApp', ["kendo.directives"])
@@ -113,9 +49,12 @@ angular.module('eaiConceptualViewApp', ["kendo.directives"])
     angular.forEach($scope.conceptualViewData, function (value) {
 
       tempFlowNames.push(value.FlowName);
+
       tempSystems.push(value.SourceSystem);
       tempSystems.push(value.DestinationSystem);
+
       tempBusinessSectors.push(value.BusinessSector);
+
       tempEnvironments.push(value.Environment);
 
     });
@@ -127,12 +66,16 @@ angular.module('eaiConceptualViewApp', ["kendo.directives"])
 
   });
 
-  // ✅ FILTER LOGIC
-  $scope.updateDiagram = function () {
+  // =========================
+  // ✅ UPDATED FILTER LOGIC
+  // =========================
 
+  $scope.updateDiagram = async function () {
+
+    // ✅ Filter table + diagram together
     $scope.filteredConceptualView = _.filter($scope.conceptualViewData, function (obj) {
 
-      // ✅ nothing selected = no data
+      // nothing selected = no data
       if (
         $scope.selectedFlowNames.length === 0 &&
         $scope.selectedSystems.length === 0 &&
@@ -142,7 +85,7 @@ angular.module('eaiConceptualViewApp', ["kendo.directives"])
         return false;
       }
 
-      // ✅ CORE MATCH (Flow OR System)
+      // ✅ CORE MATCH → Flow OR System (your original behaviour)
       var coreMatch =
         $scope.selectedFlowNames.includes(obj.FlowName) ||
         $scope.selectedSystems.includes(obj.SourceSystem) ||
@@ -153,18 +96,43 @@ angular.module('eaiConceptualViewApp', ["kendo.directives"])
         $scope.selectedBusinessSectors.length === 0 ||
         $scope.selectedBusinessSectors.includes(obj.BusinessSector);
 
-      // ✅ Environment restrictor
+      // ✅ Environment restrictor (NEW)
       var environmentMatch =
         $scope.selectedEnvironments.length === 0 ||
         $scope.selectedEnvironments.includes(obj.Environment);
 
       return coreMatch && businessMatch && environmentMatch;
-
     });
+
+    // =========================
+    // ✅ MERMAID (UNCHANGED)
+    // =========================
+
+    if (!window.mermaid) return;
+
+    var conceptualViewMarkup = "flowchart LR\n";
+    var direction = "";
+
+    angular.forEach($scope.filteredConceptualView, function (value) {
+      direction = (value.Direction && value.Direction.Value == "BiDirectional") ? "<-->" : "-->";
+
+      conceptualViewMarkup = conceptualViewMarkup.concat(
+        value.SourceSystem + " " + direction + " |\"" + value.IntName + "\"| " + value.DestinationSystem + "\n"
+      );
+    });
+
+    if ($scope.filteredConceptualView.length === 0) {
+      document.getElementById('mermaidDiagram').innerHTML = "";
+      return;
+    }
+
+    try {
+      const out = await window.mermaid.render('mermaidDiagramHolder', conceptualViewMarkup);
+      document.getElementById('mermaidDiagram').innerHTML = out.svg;
+    } catch (err) {
+      console.error("Mermaid render failed:", err);
+    }
   };
 
 });
 </script>
-
-</body>
-</html>
